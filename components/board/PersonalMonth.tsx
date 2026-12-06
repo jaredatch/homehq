@@ -139,9 +139,6 @@ export default function PersonalMonth({
     };
   }, [fetchEvents]);
 
-  // Paging closes an open day — its events belong to the month that just left.
-  useEffect(() => setOpenDay(null), [month]);
-
   // Idle auto-revert (CLAUDE.md rule 1), restarted by any touch.
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -228,7 +225,19 @@ export default function PersonalMonth({
     return timed.slice(Math.max(0, capacity));
   }, [openDay, timedByDay, capacityByDay]);
 
-  const goToday = useCallback(() => setMonth(monthOf(todayInZone(timezone))), [timezone]);
+  // Paging closes an open day — its events belong to the month that just left.
+  const goPrev = useCallback(() => {
+    setMonth((m) => addMonths(m, -1));
+    setOpenDay(null);
+  }, []);
+  const goNext = useCallback(() => {
+    setMonth((m) => addMonths(m, 1));
+    setOpenDay(null);
+  }, []);
+  const goToday = useCallback(() => {
+    setMonth(monthOf(todayInZone(timezone)));
+    setOpenDay(null);
+  }, [timezone]);
   const thisMonth = month === monthOf(today);
 
   return (
@@ -248,7 +257,7 @@ export default function PersonalMonth({
           <button
             type="button"
             className="pb-view-navbtn"
-            onClick={() => setMonth((m) => addMonths(m, -1))}
+            onClick={goPrev}
             aria-label="Previous month"
           >
             ‹
@@ -258,12 +267,7 @@ export default function PersonalMonth({
               Today
             </button>
           )}
-          <button
-            type="button"
-            className="pb-view-navbtn"
-            onClick={() => setMonth((m) => addMonths(m, 1))}
-            aria-label="Next month"
-          >
+          <button type="button" className="pb-view-navbtn" onClick={goNext} aria-label="Next month">
             ›
           </button>
         </div>

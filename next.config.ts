@@ -2,6 +2,12 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ['better-sqlite3'],
+  // HomeHQ uses inline SVGs and self-hosted fonts — never `next/image`.
+  // Disabling the built-in Image Optimization API makes `/_next/image` 404
+  // immediately before parameter validation or `sharp` decoding.
+  images: {
+    unoptimized: true,
+  },
   // Allow HMR/dev-asset requests when reaching `next dev` from another machine
   // (a Pi on the LAN, a laptop over Tailscale). Comma-separated hosts in
   // HOMEHQ_DEV_ORIGINS, e.g. "my-mac.tailnet.ts.net,192.168.1.20". Dev-only;
