@@ -120,17 +120,31 @@ export default function MonthGrid({
   }, [days, timezone]);
 
   useEffect(() => {
-    fetchEvents();
+    // Deferred so no setState is reachable synchronously from the effect body
+    // (react-hooks/set-state-in-effect), matching WeatherPanel and PersonalShell.
+    const initial = setTimeout(fetchEvents, 0);
     const interval = setInterval(fetchEvents, POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(interval);
+    };
   }, [fetchEvents]);
 
   // Paging. Changing `month` recomputes `days`, which re-creates fetchEvents,
   // which the effect above re-runs — so a page turn fetches its range at once
   // instead of waiting out the poll interval.
-  const goPrev = useCallback(() => setMonth((m) => addMonths(m, -1)), []);
-  const goNext = useCallback(() => setMonth((m) => addMonths(m, 1)), []);
-  const goToday = useCallback(() => setMonth(monthOf(todayInZone(timezone))), [timezone]);
+  const goPrev = useCallback(() => {
+    setMonth((m) => addMonths(m, -1));
+    setPopover(null);
+  }, []);
+  const goNext = useCallback(() => {
+    setMonth((m) => addMonths(m, 1));
+    setPopover(null);
+  }, []);
+  const goToday = useCallback(() => {
+    setMonth(monthOf(todayInZone(timezone)));
+    setPopover(null);
+  }, [timezone]);
 
   // "N more" → the day popover, anchored over the clicked cell. Position is
   // computed once at open (relative to .mon-calendar, which the popover floats
@@ -162,8 +176,6 @@ export default function MonthGrid({
   const handleFooterAdd = useCallback(() => {
     setModal({ mode: 'create', date: monthCreateDate(month, todayInZone(timezone)) });
   }, [month, timezone]);
-
-  useEffect(() => setPopover(null), [month]);
 
   // Click-outside + resize close the popover — except while the modal is up:
   // a click in the modal must not dismiss the popover underneath it, or closing

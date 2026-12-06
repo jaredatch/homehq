@@ -133,6 +133,7 @@ export default function CalendarGrid({
     (weekIndex: number, date: string, button: HTMLElement | null) => {
       if (weekIndex !== anchorWeekRef.current) {
         setExpanded(weekIndex !== 0);
+        setPopover(null);
         return;
       }
       const grid = calRef.current;
@@ -161,7 +162,10 @@ export default function CalendarGrid({
   // can never get stuck. 0 disables (config.display.expandResetSeconds = 0).
   useEffect(() => {
     if (!expanded || expandResetMs <= 0) return;
-    const t = setTimeout(() => setExpanded(false), expandResetMs);
+    const t = setTimeout(() => {
+      setExpanded(false);
+      setPopover(null);
+    }, expandResetMs);
     return () => clearTimeout(t);
   }, [expanded, expandResetMs]);
 
@@ -201,9 +205,6 @@ export default function CalendarGrid({
     const t = setTimeout(() => setPopover(null), expandResetMs);
     return () => clearTimeout(t);
   }, [popover, expandResetMs]);
-
-  // Expanding re-lays out every track, so the box the popover measured is stale.
-  useEffect(() => setPopover(null), [expanded]);
 
   // Event modal — ephemeral (like the expand toggle), so the wall never boots
   // with a form open. null = closed; otherwise create (blank) or edit (a clicked
@@ -254,9 +255,14 @@ export default function CalendarGrid({
   }, [totalDays, weekStartsOn, timezone]);
 
   useEffect(() => {
-    fetchEvents();
+    // Deferred so no setState is reachable synchronously from the effect body
+    // (react-hooks/set-state-in-effect), matching WeatherPanel and PersonalShell.
+    const initial = setTimeout(fetchEvents, 0);
     const interval = setInterval(fetchEvents, POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(interval);
+    };
   }, [fetchEvents]);
 
   // Self-update: poll the deployed build token and hard-reload when it changes,
@@ -373,7 +379,10 @@ export default function CalendarGrid({
   // layout yet, so every week renders uncropped and the grid settles on the
   // next frame.
   const shownWeeks = layout?.shownWeeks ?? weeksOfDays.length;
-  anchorWeekRef.current = layout?.anchorWeek ?? 0;
+  const anchorWeek = layout?.anchorWeek ?? 0;
+  useEffect(() => {
+    anchorWeekRef.current = anchorWeek;
+  }, [anchorWeek]);
   // Did the collapse rule take a week off the screen? Only the footer toggle's
   // wording depends on this: "expand" is the wrong verb for a week that isn't
   // drawn at all.
@@ -493,7 +502,10 @@ export default function CalendarGrid({
         {weeks > 1 && (
           <button
             type="button"
-            onClick={() => setExpanded((v) => !v)}
+            onClick={() => {
+              setExpanded((v) => !v);
+              setPopover(null);
+            }}
             title={
               expanded
                 ? 'Show the current week in full'

@@ -95,5 +95,7 @@ export const config = {
   // edge for a year, serving it even to the authenticated kiosk. A font is not
   // a secret; keeping it out of the gate is what makes the cache header honest.
   // Never visible in dev: DEV_AUTH_BYPASS returns before the matcher matters.
-  matcher: ['/((?!_next/static|_next/image|favicon\\.ico|fonts/).*)'],
+  // `_next/image` is deliberately NOT excluded (image optimization is disabled
+  // in next.config.ts, so unauthenticated probes stop at the auth gate too).
+  matcher: ['/((?!_next/static|favicon\\.ico|fonts/).*)'],
 };
